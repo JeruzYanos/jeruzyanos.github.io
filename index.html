@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance Desk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #EDF0F3; --surface: #FFFFFF; --ink: #0F1B26; --muted: #566677; --line: #D3DAE1;
+  --accent: #2447D6; --accent-ink: #FFFFFF;
+  --ok: #0E7A57; --ok-bg: #DCF2E8; --late: #9A5700; --late-bg: #FFEBC8; --bad: #B3261E; --bad-bg: #FBDCD9; --info-bg: #E1E8FB;
+  --f-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --f-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0B131A; --surface: #131E28; --ink: #E8EEF3; --muted: #93A3B1; --line: #26343F;
+    --accent: #86A2FF; --accent-ink: #0B131A;
+    --ok: #55D3A3; --ok-bg: #11372A; --late: #FFB547; --late-bg: #3B2B0C; --bad: #FF8F85; --bad-bg: #3D1814; --info-bg: #1A2650;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body); padding: 24px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 800 clamp(28px, 5vw, 44px)/1.05 var(--f-display); letter-spacing: -.02em; margin: 6px 0 8px; text-wrap: balance; }
+h2 { font: 700 20px/1.2 var(--f-display); margin: 0 0 14px; letter-spacing: -.01em; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid var(--ink); padding-bottom: 16px; }
+.top > div { min-width: 0; }
+.meta { color: var(--muted); }
+.clock { text-align: right; }
+.clock .t { font: 500 clamp(26px, 4vw, 36px)/1.1 var(--f-mono); font-variant-numeric: tabular-nums; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } .clock { text-align: left; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; min-width: 0; }
+.lbl { display: block; font: 500 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+input, textarea, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; min-width: 0; }
+textarea { resize: vertical; min-height: 96px; font-family: var(--f-mono); font-size: 13px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scanrow { display: flex; gap: 10px; flex-wrap: wrap; }
+#sid { flex: 1 1 220px; font: 500 clamp(22px, 4vw, 30px) var(--f-mono); padding: 12px 14px; border: 2px solid var(--ink); letter-spacing: .04em; }
+.btn { font: 600 14px var(--f-body); padding: 9px 14px; border-radius: 6px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { background: var(--bg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; max-width: 60ch; }
+.result { margin-top: 16px; min-height: 108px; padding: 14px 16px; border-radius: 6px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: var(--bg); border: 1px dashed var(--line); color: var(--muted); }
+.result .st { font: 600 12px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; }
+.result .nm { font: 700 clamp(20px, 3vw, 26px)/1.2 var(--f-display); color: var(--ink); overflow-wrap: anywhere; }
+.result .dt { color: var(--ink); }
+.result.ok { background: var(--ok-bg); border: 1px solid var(--ok); } .result.ok .st { color: var(--ok); }
+.result.late { background: var(--late-bg); border: 1px solid var(--late); } .result.late .st { color: var(--late); }
+.result.bad { background: var(--bad-bg); border: 1px solid var(--bad); } .result.bad .st { color: var(--bad); }
+.result.info { background: var(--info-bg); border: 1px solid var(--accent); } .result.info .st { color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; border-top: 1px solid var(--line); }
+.stat { padding: 12px 8px 0 0; }
+.stat .num { font: 800 clamp(24px, 4vw, 32px)/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat .cap { font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat.p .num { color: var(--ok); } .stat.l .num { color: var(--late); }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; display: flex; margin-top: 14px; }
+.bar i { display: block; height: 100%; } .bar .p { background: var(--ok); } .bar .l { background: var(--late); }
+.tabbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.tabs { display: flex; gap: 4px; }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 10px 12px; font: 600 14px var(--f-body); color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--ink); border-color: var(--accent); }
+ul.rows { list-style: none; margin: 0; padding: 0; max-height: 460px; overflow: auto; }
+li.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+li.row:last-child { border-bottom: 0; }
+.time { font: 400 13px var(--f-mono); font-variant-numeric: tabular-nums; min-width: 84px; }
+.who { min-width: 0; } .who b { font-weight: 600; overflow-wrap: anywhere; }
+.who .sec { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.pill { font: 600 11px var(--f-mono); letter-spacing: .06em; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; margin-right: 8px; }
+.pill.present { background: var(--ok-bg); color: var(--ok); } .pill.late { background: var(--late-bg); color: var(--late); }
+.rowact { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.empty { color: var(--muted); padding: 22px 4px; max-width: 52ch; }
+details.panel > summary { cursor: pointer; font: 700 18px var(--f-display); list-style-position: inside; }
+details.panel[open] > summary { margin-bottom: 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.fields .wide { grid-column: 1 / -1; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.sub { font: 600 15px var(--f-body); margin: 22px 0 10px; }
+.notice { padding: 10px 14px; border-radius: 6px; background: var(--info-bg); }
+.mono { font-family: var(--f-mono); font-size: 13px; }
+#note { color: var(--muted); font-size: 13px; min-height: 20px; }
+.filters { margin-bottom: 8px; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.check input { width: auto; }
+code.q { font: 400 13px var(--f-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; overflow-wrap: anywhere; }
+.mapbox { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.mapbox select { background: var(--surface); }
+.preview { margin: 12px 0 0; color: var(--muted); font: 400 13px/1.6 var(--f-mono); overflow-wrap: anywhere; }
+.login { max-width: 960px; margin: 6vh auto 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .login { grid-template-columns: minmax(0, 1fr); margin-top: 0; } }
+.seg { display: flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 16px 0; }
+.seg button { flex: 1; font: 600 14px var(--f-body); padding: 10px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.err { color: var(--bad); min-height: 20px; margin: 0; font-size: 14px; }
+.tablewrap { overflow-x: auto; }
+table.log { width: 100%; border-collapse: collapse; min-width: 560px; font-variant-numeric: tabular-nums; }
+table.log th { text-align: left; font: 500 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--ink); }
+table.log td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.log td.ev { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div id="setupView" class="wrap" hidden>
+  <section class="panel">
+    <div class="eyebrow">Setup needed</div>
+    <h1>Connect the database</h1>
+    <p id="setupMsg">Open <code class="q">config.js</code> and paste your Supabase project URL and anon key, then reload this page. The README explains where to find them.</p>
+  </section>
+</div>
+
+<div id="loginView" class="login">
+  <section class="panel">
+    <div class="eyebrow">Student Activity Attendance</div>
+    <h1>Log in</h1>
+    <div class="seg" role="group" aria-label="Log in as">
+      <button type="button" id="rStudent" aria-pressed="true">Student</button>
+      <button type="button" id="rAdmin" aria-pressed="false">Admin</button>
+    </div>
+    <form id="loginForm" class="stack" autocomplete="off">
+      <div><label class="lbl" for="lUser" id="lUserLbl">Student ID</label><input id="lUser" type="text" autocapitalize="off" spellcheck="false" placeholder="2026-00002"></div>
+      <div><label class="lbl" for="lPass" id="lPassLbl">PIN (only if you have one)</label><input id="lPass" type="password" autocomplete="off"></div>
+      <button class="btn primary" type="submit" id="lGo">Log in</button>
+      <p class="err" id="lErr" role="alert"></p>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="eyebrow">Current activity</div>
+    <h2 id="iName" style="margin-top:8px">&nbsp;</h2>
+    <p class="meta" id="iWhen">&nbsp;</p>
+    <p class="hint">Students: log in with your Student ID to see the activities you attended and your log-in and log-out times. To check in or out, type or scan your ID at the attendance desk.</p>
+  </section>
+</div>
+
+<div id="studentView" class="wrap" hidden>
+  <header class="top">
+    <div>
+      <div class="eyebrow">Student dashboard</div>
+      <h1 id="sWelcome">Welcome</h1>
+      <div class="meta" id="sMeta">&nbsp;</div>
+    </div>
+    <div class="clock"><button class="btn" id="sLogout" type="button">Log out</button></div>
+  </header>
+  <section class="panel">
+    <h2>Activities you attended</h2>
+    <p class="meta" id="sCount" style="margin:-8px 0 12px"></p>
+    <div class="tablewrap">
+      <table class="log">
+        <thead><tr><th>Event</th><th>Date</th><th>Time log-in</th><th>Time log-out</th><th>Status</th></tr></thead>
+        <tbody id="sBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="adminView" class="wrap" hidden>
+  <header class="top">
+    <div>
+      <div class="eyebrow">Student activity attendance</div>
+      <h1 id="actName">Loading…</h1>
+      <div class="meta" id="actMeta">&nbsp;</div>
+    </div>
+    <div class="clock">
+      <div class="t" id="clock">--:--:--</div>
+      <div class="eyebrow" id="clockDate">&nbsp;</div>
+      <button class="btn small" id="aLogout" type="button" style="margin-top:10px">Log out</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="panel" aria-labelledby="scanH">
+      <h2 id="scanH">Check in</h2>
+      <form id="scanForm" autocomplete="off">
+        <label class="lbl" for="sid">Student ID</label>
+        <div class="scanrow">
+          <input id="sid" type="text" autocapitalize="characters" spellcheck="false" placeholder="2026-00002">
+          <button class="btn primary" type="submit">Check in</button>
+        </div>
+        <p class="hint">Type the ID or scan the barcode on the student card, then press Enter. The time and the on-time or late status are recorded automatically. Scan again when the student leaves to record the time out.</p>
+      </form>
+      <div id="result" class="result" role="status" aria-live="polite"><span class="st">Ready</span><span class="dt">The next student can check in.</span></div>
+      <div class="stats" id="stats"></div>
+      <div class="bar" id="bar" aria-hidden="true"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="rollH">
+      <h2 id="rollH">Attendance roll</h2>
+      <div class="tabbar">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tabIn" aria-selected="true" data-tab="in">Checked in</button>
+          <button class="tab" role="tab" id="tabOut" aria-selected="false" data-tab="out">Not yet in</button>
+        </div>
+        <button class="btn small" id="exportBtn" type="button">Export CSV</button>
+      </div>
+      <ul class="rows" id="rows"></ul>
+    </section>
+  </main>
+
+  <details class="panel" id="dSettings">
+    <summary>Activity settings</summary>
+    <div class="fields">
+      <div class="wide"><label class="lbl" for="fName">Activity name</label><input id="fName" type="text" maxlength="80"></div>
+      <div><label class="lbl" for="fDate">Date</label><input id="fDate" type="date"></div>
+      <div><label class="lbl" for="fStart">Start time</label><input id="fStart" type="time"></div>
+      <div><label class="lbl" for="fGrace">Grace period (minutes)</label><input id="fGrace" type="number" min="0" max="240" step="1"></div>
+    </div>
+    <p class="hint">Students who check in up to the grace period after the start time are marked present. Anyone after that is marked late. Changes apply to check-ins from now on.</p>
+    <div class="actions">
+      <button class="btn" id="newSession" type="button">Start a new activity</button>
+      <span class="hint" style="margin:0">Starts an empty attendance roll. Past activities stay in each student's history.</span>
+    </div>
+  </details>
+
+  <details class="panel" id="dRoster">
+    <summary>Class roster</summary>
+    <form id="addForm" class="fields" autocomplete="off">
+      <div><label class="lbl" for="aId">Student ID</label><input id="aId" type="text" required maxlength="60"></div>
+      <div><label class="lbl" for="aName">Full name</label><input id="aName" type="text" required maxlength="80"></div>
+      <div><label class="lbl" for="aSec">Section</label><input id="aSec" type="text" maxlength="40"></div>
+      <div style="align-self:end"><button class="btn primary" type="submit">Add student</button></div>
+    </form>
+    <h3 class="sub">Upload a CSV (from Google Sheets or your SQL export)</h3>
+    <p class="hint" style="margin-top:0">Columns: ID, Name, Section, and optionally PIN. After you choose the file, you confirm which column is which. Uploading again updates students who share an ID.</p>
+    <div class="fields"><div class="wide"><label class="lbl" for="csvFile">CSV file</label><input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv"></div></div>
+    <label class="check" for="replaceRoster"><input id="replaceRoster" type="checkbox"> Replace the current class list with this file</label>
+    <div id="mapBox" class="mapbox" hidden>
+      <p class="hint" id="mapInfo" style="margin-top:0"></p>
+      <div class="fields" style="margin-top:12px">
+        <div><label class="lbl" for="mId">ID column</label><select id="mId"></select></div>
+        <div><label class="lbl" for="mName">Name column</label><select id="mName"></select></div>
+        <div><label class="lbl" for="mSec">Section column</label><select id="mSec"></select></div>
+        <div><label class="lbl" for="mPin">PIN column</label><select id="mPin"></select></div>
+      </div>
+      <label class="check" for="mHeader"><input id="mHeader" type="checkbox" checked> First row is a header</label>
+      <p class="preview" id="mPreview"></p>
+      <div class="actions"><button class="btn primary" id="mGo" type="button">Import students</button><button class="btn" id="mCancel" type="button">Cancel</button></div>
+    </div>
+    <h3 class="sub">Paste a class list</h3>
+    <label class="lbl" for="paste">One student per line: ID, Name, Section</label>
+    <textarea id="paste" placeholder="2026-00201, Juan Dela Cruz, Grade 10 - Rizal"></textarea>
+    <div class="actions"><button class="btn" id="importBtn" type="button">Import list</button><span id="importNote" class="hint" style="margin:0"></span></div>
+    <h3 class="sub" id="rosterCount">Students</h3>
+    <div class="fields filters">
+      <div><label class="lbl" for="rSearch">Search</label><input id="rSearch" type="search" placeholder="Name or ID"></div>
+      <div><label class="lbl" for="rSection">Section</label><select id="rSection"><option value="">All sections</option></select></div>
+    </div>
+    <ul class="rows" id="rosterRows"></ul>
+  </details>
+
+  <div id="note" aria-live="polite"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
